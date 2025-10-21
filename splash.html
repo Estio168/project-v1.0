@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CODEX — Splash (CSS only)</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#05070c; --ink:#fff;
+      --font: ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial,"Noto Sans Thai",sans-serif;
+
+      --size: clamp(40px, 9vw, 120px);
+      --gap:  clamp(2px, 0.5vw, 8px);
+      --cellW: 0.9em;
+
+      /* สปิน CODEX: เริ่มพร้อมกัน แต่ “จบ” ไล่ทีละตัว */
+      --spin-base: .80s;
+      --spin-step: .20s;
+      --spin-end: calc(var(--spin-base) + 4 * var(--spin-step) + .35s);
+
+      /* ปุ่ม */
+      --btn-blue-1:#3b82f6;
+      --btn-blue-2:#2563eb;
+      --btn-glow: rgba(59,130,246,.9);
+      --btn-ring: rgba(147,197,253,.95);
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{ margin:0; color:var(--ink); background:var(--bg); font-family:var(--font); overflow:hidden; }
+
+    ::selection{ background: rgba(37,99,235,.45); color:#fff; }
+    ::-moz-selection{ background: rgba(37,99,235,.45); color:#fff; }
+    .row-reels, .sub { user-select:text; }
+
+    /* ===== Stage + Morphing Background ===== */
+    .stage{ position:relative; width:100vw; height:100vh; display:grid; place-items:center; isolation:isolate; }
+
+    @property --x1 { syntax:'<percentage>'; inherits:false; initial-value:20%; }
+    @property --y1 { syntax:'<percentage>'; inherits:false; initial-value:60%; }
+    @property --x2 { syntax:'<percentage>'; inherits:false; initial-value:80%; }
+    @property --y2 { syntax:'<percentage>'; inherits:false; initial-value:35%; }
+
+    .stage::before,
+    .stage::after{ content:""; position:absolute; inset:0; }
+    .stage::before{
+      z-index:0; --x1:20%; --y1:60%;
+      background:
+        radial-gradient(1200px 700px at var(--x1) var(--y1), rgba(70,90,255,.22), transparent 60%),
+        linear-gradient(#0b0f1a, #05070c);
+      animation:morph1 22s ease-in-out infinite;
+    }
+    .stage::after{
+      z-index:1; --x2:80%; --y2:35%;
+      background: radial-gradient(900px 500px at var(--x2) var(--y2), rgba(20,30,60,.45), transparent 60%);
+      mix-blend-mode:screen;
+      animation:morph2 26s ease-in-out infinite;
+    }
+    @keyframes morph1{ 0%,100%{--x1:20%;--y1:60%} 50%{--x1:10%;--y1:40%} }
+    @keyframes morph2{ 0%,100%{--x2:80%;--y2:35%} 50%{--x2:88%;--y2:55%} }
+
+    /* ===== Brand (reels) ===== */
+    .brand{ position:relative; z-index:2; text-align:center; filter:drop-shadow(0 22px 60px rgba(0,0,0,.55)); }
+    .brand .stack{ display:flex; flex-direction:column; align-items:center; gap:clamp(10px, 2.4vw, 28px); }
+    .row-reels{
+      display:flex; align-items:center; justify-content:center;
+      gap:var(--gap); font-weight:900; font-size:var(--size); text-transform:uppercase; letter-spacing:.02em;
+    }
+
+    /* --- ตัดกรอบ/พื้นดำ/เงา ของไทล์รอบตัวอักษรออก --- */
+    .reel{
+      --rows: 12;
+      position:relative; isolation:isolate; overflow:hidden;
+      height:1em; line-height:1; width:var(--cellW);
+      text-align:center;
+      background: transparent;      /* โปร่งใส */
+      box-shadow: none;              /* ไม่มีเงากรอบ */
+      border-radius: 0;              /* ไม่ต้องมนเป็นไทล์ */
+    }
+    .reel::before,.reel::after{ display:none; } /* ปิดแถบไฮไลต์บน/ล่าง */
+
+    .cells{display:block;will-change:transform}
+    .cells>span{
+      display:block;height:1em;width:var(--cellW);margin:0 auto;
+      text-shadow: 0 6px 18px rgba(0,0,0,.35); /* เงาเล็กน้อยให้ตัดพื้น */
+    }
+
+    @keyframes drop{ from{transform:translateY(0)} to{transform:translateY(calc(-1em * (var(--rows) - 1)))} }
+    .reel .cells{
+      animation-name: drop;
+      animation-delay: 0s;                                     /* start พร้อมกัน */
+      animation-duration: var(--dur, var(--spin-base));         /* แต่จบต่างเวลาด้วย duration */
+      animation-timing-function: steps(calc(var(--rows) - 1), end);
+      animation-fill-mode: forwards;
+    }
+    .codex .r1 .cells{ --dur: calc(var(--spin-base) + 0 * var(--spin-step)); }
+    .codex .r2 .cells{ --dur: calc(var(--spin-base) + 1 * var(--spin-step)); }
+    .codex .r3 .cells{ --dur: calc(var(--spin-base) + 2 * var(--spin-step)); }
+    .codex .r4 .cells{ --dur: calc(var(--spin-base) + 3 * var(--spin-step)); }
+    .codex .r5 .cells{ --dur: calc(var(--spin-base) + 4 * var(--spin-step)); }
+
+    /* X สีน้ำเงิน */
+    .codex .r5 .cells > span:last-child{ color:#2563eb; text-shadow:0 8px 24px rgba(37,99,235,.35); }
+
+    /* ===== Fade-in หลังสปินจบ ===== */
+    @keyframes fadeUp { to { opacity:1; transform:none; } }
+    .sub{
+      opacity:0; transform:translateY(10px);
+      animation:fadeUp .6s ease forwards;
+      animation-delay:calc(var(--spin-end) + .15s);
+      margin-top:clamp(10px,2.5vw,24px);
+      font-weight:650; letter-spacing:.55em; color:#e9edf7;
+      font-size:clamp(12px, 2.1vw, 26px);
+      text-transform:uppercase; text-shadow:0 8px 24px rgba(0,0,0,.6);
+    }
+
+    /* ===== Button with radial fill from center ===== */
+    .enter{
+      position:absolute; inset:auto 0 6vh 0; z-index:3; display:flex; justify-content:center;
+      opacity:0; transform:translateY(14px);
+      animation:fadeUp .6s ease forwards;
+      animation-delay:calc(var(--spin-end) + 1.0s);
+    }
+
+    /* ลงทะเบียนตัวแปรรัศมีให้ transition ได้จริง */
+    @property --fillR { syntax:'<percentage>'; inherits:false; initial-value:0%; }
+
+    .btn-pill{
+      --fillR: 0%; /* เริ่มเป็นจุดเล็ก */
+      position:relative;
+      display:inline-flex; align-items:center; justify-content:center;
+      padding:.95rem 1.6rem;
+      border-radius:999px; text-decoration:none; user-select:none; overflow:hidden;
+      font-weight:650; letter-spacing:.04em; color:#fff;
+      border:1px solid rgba(255,255,255,.16);
+      background:rgba(255,255,255,.06);
+      backdrop-filter: blur(6px);
+      transition: transform .28s cubic-bezier(.2,.9,.2,1), border-color .35s ease, box-shadow .35s ease;
+      box-shadow: 0 12px 34px rgba(0,0,0,.45);
+      isolation:isolate;
+    }
+    /* ใช้ radial-gradient คุมด้วย --fillR ให้ค่อย ๆ ขยาย */
+    .btn-pill::before{
+      content:"";
+      position:absolute; inset:0; z-index:1; pointer-events:none;
+      background:
+        radial-gradient(circle at 50% 50%,
+          var(--btn-blue-1) 0%,
+          var(--btn-blue-1) calc(var(--fillR) * 0.6),
+          var(--btn-blue-2) calc(var(--fillR) * 0.8),
+          transparent calc(var(--fillR) + 1%));
+      transition: --fillR .85s cubic-bezier(.22,.95,.18,1);
+    }
+    /* glow + bright ring */
+    .btn-pill::after{
+      content:""; position:absolute; inset:-45%; border-radius:inherit; z-index:0; pointer-events:none;
+      background: radial-gradient(55% 60% at 50% 50%, var(--btn-glow) 0 35%, transparent 70%);
+      filter: blur(24px); opacity:.18; transform: scale(.9);
+      transition: opacity .35s ease, transform .35s ease, filter .35s ease;
+    }
+    .btn-pill .ring{
+      position:absolute; inset:-55%; border-radius:inherit; z-index:0; pointer-events:none;
+      background: radial-gradient(50% 50% at 50% 50%, transparent 58%, var(--btn-ring) 62%, transparent 72%);
+      filter: blur(10px); opacity:0; transform: scale(.85);
+      transition: opacity .45s ease, transform .45s cubic-bezier(.2,.9,.2,1), filter .45s ease;
+    }
+    .btn-pill .label{ position:relative; z-index:2; }
+
+    /* Hover: รัศมีเติมสีค่อย ๆ ขยายจากศูนย์ไปจนล้น */
+    .btn-pill:hover{ transform: translateY(-1px) scale(1.04); border-color: rgba(59,130,246,.65);
+      box-shadow: 0 0 48px 18px rgba(37,99,235,.45), 0 16px 40px rgba(0,0,0,.55);
+    }
+    .btn-pill:hover::before{ --fillR: 140%; }            /* ค่อย ๆ เติมจนเต็ม */
+    .btn-pill:hover::after{ opacity:.42; transform: scale(1.06); filter: blur(28px); }
+    .btn-pill:hover .ring{ opacity:1; transform: scale(1.25); filter: blur(12px); }
+
+    .btn-pill:focus-visible{
+      outline:none; transform: translateY(-1px) scale(1.03);
+      border-color: rgba(59,130,246,.8);
+      box-shadow: 0 0 0 3px rgba(59,130,246,.35), 0 0 48px 18px rgba(37,99,235,.45), 0 16px 40px rgba(0,0,0,.55);
+    }
+    .btn-pill:focus-visible::before{ --fillR: 140%; }
+    .btn-pill:focus-visible::after{ opacity:.42; transform: scale(1.06); }
+    .btn-pill:focus-visible .ring{ opacity:1; transform: scale(1.25); }
+    .btn-pill:active{ transform: translateY(0) scale(1.01); }
+
+    @media (prefers-reduced-motion: reduce){
+      .stage::before,.stage::after{ animation:none }
+      .reel .cells{ animation:none; transform:translateY(calc(-1em*(var(--rows)-1))); }
+      .sub,.enter{ opacity:1; transform:none; animation:none; }
+      .btn-pill, .btn-pill::before, .btn-pill::after, .btn-pill .ring { transition:none; }
+    }
+    @media (max-width:640px){ :root{ --cellW: 0.92em; } }
+  </style>
+</head>
+<body>
+  <main class="stage">
+    <div class="brand">
+      <div class="stack">
+        <div class="row-reels codex" aria-label="CODEX">
+          <div class="reel r1"><div class="cells"><span>A</span><span>E</span><span>X</span><span>K</span><span>O</span><span>D</span><span>U</span><span>R</span><span>Q</span><span>S</span><span>J</span><span>C</span></div></div>
+          <div class="reel r2"><div class="cells"><span>Z</span><span>L</span><span>Y</span><span>A</span><span>D</span><span>Q</span><span>E</span><span>R</span><span>S</span><span>T</span><span>U</span><span>O</span></div></div>
+          <div class="reel r3"><div class="cells"><span>Y</span><span>G</span><span>A</span><span>X</span><span>Q</span><span>R</span><span>S</span><span>T</span><span>U</span><span>V</span><span>W</span><span>D</span></div></div>
+          <div class="reel r4"><div class="cells"><span>N</span><span>I</span><span>H</span><span>G</span><span>F</span><span>Q</span><span>R</span><span>S</span><span>T</span><span>U</span><span>V</span><span>E</span></div></div>
+          <div class="reel r5"><div class="cells"><span>R</span><span>A</span><span>B</span><span>C</span><span>D</span><span>E</span><span>F</span><span>G</span><span>H</span><span>I</span><span>J</span><span>X</span></div></div>
+        </div>
+      </div>
+      <div class="sub">SOLUTIONS</div>
+    </div>
+
+    <div class="enter">
+      <a class="btn btn-pill" href="index.html">
+        <span class="ring" aria-hidden="true"></span>
+        <span class="label">ENTER SITE</span>
+      </a>
+    </div>
+  </main>
+</body>
+</html>
